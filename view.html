@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>View Question Papers</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+    input, select, button {
+      margin: 5px;
+      padding: 5px;
+    }
+    button {
+      cursor: pointer;
+    }
+    a {
+      text-decoration: none;
+      color: blue;
+    }
+  </style>
+</head>
+<body>
+  <h2>View Question Papers</h2>
+
+  <label>Branch:</label>
+  <input type="text" id="branchInput" placeholder="e.g., IT">
+
+  <label>Year:</label>
+  <input type="number" id="yearInput" placeholder="e.g., 2025">
+
+  <button onclick="filterPapers()">Search</button>
+  <button onclick="loadPapers()">Reset</button>
+
+  <table id="papersTable">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Paper Name</th>
+        <th>Branch</th>
+        <th>Year</th>
+        <th>Uploaded At</th>
+        <th>Download / View</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Rows will be added dynamically -->
+    </tbody>
+  </table>
+
+  <script>
+    let papers = [];
+
+    // Load all papers from backend
+    async function loadPapers() {
+      try {
+        const response = await fetch('http://localhost:5000/papers');
+        papers = await response.json();
+        displayPapers(papers);
+      } catch (err) {
+        console.error("Failed to fetch papers:", err);
+      }
+    }
+
+    // Display papers in table
+    function displayPapers(list) {
+      const tbody = document.querySelector('#papersTable tbody');
+      tbody.innerHTML = '';
+      list.forEach(paper => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${paper.id}</td>
+          <td>${paper.name}</td>
+          <td>${paper.branch}</td>
+          <td>${paper.year}</td>
+          <td>${new Date(paper.uploaded_at).toLocaleString()}</td>
+          <td>
+            <a href="http://localhost:5000/download/${encodeURIComponent(paper.file_name)}">Download</a>
+            &nbsp;|&nbsp;
+            <a href="http://localhost:5000/uploads/${encodeURIComponent(paper.file_name)}" target="_blank">View</a>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    // Filter papers by branch and year
+    function filterPapers() {
+      const branch = document.getElementById('branchInput').value.toLowerCase();
+      const year = document.getElementById('yearInput').value;
+      const filtered = papers.filter(p => 
+        (branch === '' || p.branch.toLowerCase() === branch) &&
+        (year === '' || p.year == year)
+      );
+      displayPapers(filtered);
+    }
+
+    // Initial load
+    loadPapers();
+  </script>
+</body>
+</html>
